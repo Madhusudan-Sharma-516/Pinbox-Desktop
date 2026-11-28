@@ -28,10 +28,10 @@
   "modes": {
     "window": {
       "title": "PinBox",
-      "width": 1220,
-      "height": 780,
-      "minWidth": 860,
-      "minHeight": 560,
+      "width": 1120,
+      "height": 720,
+      "minWidth": 760,
+      "minHeight": 500,
       "center": true,
       "fullScreen": false,
       "alwaysOnTop": false,

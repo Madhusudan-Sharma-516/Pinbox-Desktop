@@ -1322,11 +1322,6 @@ async function importBackupJson() {
 
 // ---------- Windows Specific Helpers (Work-Area Maximize, Clickable Notification, Floating Popup) ----------
 
-const windowBoundsState = {
-  isWorkAreaMaxed: false,
-  restoreBounds: null
-};
-
 function toPowershellEncodedCommand(script) {
   const bytes = new Uint8Array(script.length * 2);
   for (let i = 0; i < script.length; i++) {
@@ -1366,7 +1361,25 @@ async function getWindowsWorkArea(cx = null, cy = null) {
   return { x: 0, y: 0, width: window.screen.availWidth || 1280, height: window.screen.availHeight || 720 };
 }
 
+async function isWindowMaximized() {
+  if (window.WinShell?.isWindows && window.WinShell.mainHwnd) {
+    return window.WinShell.maxed;
+  }
+  try { return await Neutralino.window.isMaximized(); } catch { return false; }
+}
+
+// On Windows the borderless window is sized to the monitor work area natively
+// (taskbar stays visible, no side gaps). Elsewhere use the native maximize.
 async function toggleNativeMaximize() {
+  if (window.WinShell?.isWindows) {
+    try {
+      const maxed = await window.WinShell.toggle();
+      document.body.classList.toggle('is-maximized', maxed);
+      return;
+    } catch (err) {
+      console.warn('Work-area maximize failed, using native maximize:', err);
+    }
+  }
   const maxed = await Neutralino.window.isMaximized();
   if (maxed) {
     await Neutralino.window.unmaximize();
@@ -1379,29 +1392,22 @@ async function toggleNativeMaximize() {
 
 async function toggleFullScreenMode() {
   try {
+    window.WinShell?.markBusy(800);
     const isFs = await Neutralino.window.isFullScreen();
     if (isFs) await Neutralino.window.exitFullScreen();
     else await Neutralino.window.setFullScreen();
+    document.body.classList.toggle('is-fullscreen', !isFs);
   } catch (err) {
     console.warn('Fullscreen toggle failed:', err);
   }
 }
 
+const QUICK_POPUP_SIZE = { width: 340, height: 138, margin: 12 };
+
 async function openQuickSavePopup(captureData) {
-  const popupW = 350;
-  const popupH = 248;
-  const margin = 16;
-  const wa = await getWindowsWorkArea();
+  const { width: popupW, height: popupH, margin } = QUICK_POPUP_SIZE;
   const posKey = window.VaultStorage.db.settings.popupPosition || 'bottom-right';
-
-  let x = wa.x + wa.width - popupW - margin;
-  const y = wa.y + wa.height - popupH - margin;
-
-  if (posKey === 'bottom-left') {
-    x = wa.x + margin;
-  } else if (posKey === 'bottom-center') {
-    x = wa.x + Math.round((wa.width - popupW) / 2);
-  }
+  const native = !!(window.WinShell?.isWindows && window.WinShell.ready);
 
   const payload = {
     ...captureData,
@@ -1409,8 +1415,18 @@ async function openQuickSavePopup(captureData) {
   };
   await Neutralino.storage.setData('pendingPopupCapture', JSON.stringify(payload));
 
+  // Fallback coordinates (used directly when the native helper is unavailable).
+  const wa = native
+    ? { x: 0, y: 0, width: window.screen.availWidth || 1280, height: window.screen.availHeight || 720 }
+    : await getWindowsWorkArea();
+  let x = wa.x + wa.width - popupW - margin;
+  const y = wa.y + wa.height - popupH - margin;
+  if (posKey === 'bottom-left') x = wa.x + margin;
+  else if (posKey === 'bottom-center') x = wa.x + Math.round((wa.width - popupW) / 2);
+
+  const title = 'PinBox Quick Save ' + Date.now().toString(36);
   await Neutralino.window.create('/popup.html', {
-    title: 'PinBox Quick Save',
+    title,
     width: popupW,
     height: popupH,
     x,
@@ -1419,9 +1435,20 @@ async function openQuickSavePopup(captureData) {
     alwaysOnTop: true,
     resizable: false,
     maximizable: false,
+    hidden: native,
+    useSavedState: false,
     exitProcessOnClose: false,
     enableInspector: false
   });
+
+  if (native) {
+    // Position precisely on the monitor work area (DPI aware), hide from the
+    // taskbar and show it without stealing focus. The popup shows itself as
+    // a failsafe if this does not happen in time.
+    window.WinShell.placePopup(title, popupW, popupH, posKey, margin).catch((err) => {
+      console.warn('Popup native placement failed:', err);
+    });
+  }
 }
 
 async function triggerClickableNotification(capSnapshot) {
@@ -1504,7 +1531,7 @@ async function setupCustomTitlebar() {
 
   const updateMaxIcon = async () => {
     try {
-      const maxed = await Neutralino.window.isMaximized();
+      const maxed = await isWindowMaximized();
       document.body.classList.toggle('is-maximized', maxed);
       const iconEl = document.getElementById('winMaxIcon');
       const btnEl = document.getElementById('btnWinMax');
@@ -1532,11 +1559,45 @@ async function setupCustomTitlebar() {
     if (window.VaultStorage.db.settings.minimizeToTray) {
       try { await Neutralino.window.hide(); } catch {}
     } else {
-      Neutralino.app.exit();
+      await quitApp();
     }
   });
 
+  // Double-click on empty title bar area toggles maximize (Windows convention).
+  document.getElementById('appTopbar')?.addEventListener('dblclick', async (e) => {
+    if (e.target.closest('#searchBox, #topbarControls, #windowControls')) return;
+    try {
+      await toggleNativeMaximize();
+      await updateMaxIcon();
+    } catch {}
+  });
+
   await updateMaxIcon();
+
+  if (window.WinShell?.isWindows) {
+    // Native maximize (Win+Up, Aero Snap, saved state) would cover the taskbar
+    // or leave gaps on a borderless window — convert it to a work-area fill and
+    // keep the maximize icon in sync after manual resizes.
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(async () => {
+        if (!window.WinShell.ready || window.WinShell.isBusy) return;
+        if (document.body.classList.contains('is-fullscreen')) return;
+        try {
+          await window.WinShell.refreshState();
+          await updateMaxIcon();
+        } catch {}
+      }, 180);
+    });
+
+    window.WinShell.initMainWindow().then(updateMaxIcon).catch(() => {});
+  }
+}
+
+async function quitApp() {
+  try { await window.WinShell?.stop(); } catch {}
+  Neutralino.app.exit();
 }
 
 function setupSystemTray() {
@@ -1785,7 +1846,7 @@ Neutralino.events.on('windowClose', async () => {
   if (window.VaultStorage?.db?.settings?.minimizeToTray) {
     try { await Neutralino.window.hide(); } catch {}
   } else {
-    Neutralino.app.exit();
+    await quitApp();
   }
 });
 
@@ -1831,7 +1892,7 @@ Neutralino.events.on('trayMenuItemClicked', async (event) => {
       } catch {}
       break;
     case 'QUIT':
-      Neutralino.app.exit();
+      await quitApp();
       break;
   }
 });
