@@ -1,0 +1,14 @@
+{
+  "name": "pinbox",
+  "version": "1.0.0",
+  "description": "PinBox — Modern desktop link organizer with automatic clipboard capture, social media categorization, folder card groups, and low-quality thumbnail caching built with Neutralinojs.",
+  "private": true,
+  "scripts": {
+    "dev": "neu run",
+    "build": "neu build",
+    "update-neu": "neu update"
+  },
+  "devDependencies": {
+    "@neutralinojs/neu": "^11.4.0"
+  }
+}

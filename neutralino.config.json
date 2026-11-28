@@ -1,0 +1,71 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "dev.pinbox.desktop",
+  "version": "1.0.0",
+  "defaultMode": "window",
+  "port": 0,
+  "documentRoot": "/resources/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": true,
+  "tokenSecurity": "one-time",
+  "logging": {
+    "enabled": true,
+    "writeToLogFile": true
+  },
+  "nativeAllowList": [
+    "app.*",
+    "os.*",
+    "window.*",
+    "clipboard.*",
+    "filesystem.*",
+    "storage.*",
+    "net.*",
+    "server.*",
+    "events.*",
+    "debug.log"
+  ],
+  "modes": {
+    "window": {
+      "title": "PinBox",
+      "width": 1220,
+      "height": 780,
+      "minWidth": 860,
+      "minHeight": 560,
+      "center": true,
+      "fullScreen": false,
+      "alwaysOnTop": false,
+      "icon": "/resources/icons/appIcon.png",
+      "enableInspector": true,
+      "borderless": true,
+      "maximize": false,
+      "hidden": false,
+      "resizable": true,
+      "useSavedState": true,
+      "exitProcessOnClose": true
+    },
+    "browser": {
+      "nativeBlockList": []
+    },
+    "cloud": {
+      "url": "/resources/#cloud",
+      "nativeAllowList": [
+        "app.*"
+      ]
+    },
+    "chrome": {
+      "width": 1220,
+      "height": 780,
+      "args": "--user-agent=\"Neutralinojs chrome mode\"",
+      "nativeBlockList": []
+    }
+  },
+  "cli": {
+    "binaryName": "pinbox",
+    "resourcesPath": "/resources/",
+    "extensionsPath": "/extensions/",
+    "clientLibrary": "/resources/js/neutralino.js",
+    "binaryVersion": "6.10.0",
+    "clientVersion": "6.10.0"
+  }
+}

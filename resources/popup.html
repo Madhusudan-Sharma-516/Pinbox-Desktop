@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PinBox Quick Save</title>
+  <link rel="icon" type="image/png" href="/icons/appIcon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    html, body {
+      overflow: hidden;
+      background: var(--bg-elevated);
+    }
+    .popup-shell {
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+    }
+    .popup-header {
+      height: 36px;
+      padding: 0 8px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      cursor: default;
+      border-bottom: 1px solid var(--border);
+    }
+    .popup-brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .popup-brand img {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      object-fit: cover;
+    }
+    .popup-body {
+      flex: 1;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+    }
+    .popup-preview {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+    }
+    .popup-thumb {
+      width: 52px;
+      height: 34px;
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+    }
+    .popup-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .popup-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .popup-url {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .popup-body input[type="text"],
+    .popup-body select {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .popup-body input[type="text"]:focus,
+    .popup-body select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .popup-footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .popup-footer select {
+      flex: 1;
+      min-width: 0;
+    }
+    .popup-header-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="popup-header" id="popupHeader">
+      <div class="popup-brand">
+        <img src="/icons/appIcon.png" alt="PinBox" />
+        <span id="popupCatBadge" class="cat-badge" style="padding: 2px 8px; font-size: 11px;">Link</span>
+      </div>
+      <div class="popup-header-right" id="popupHeaderControls">
+        <button type="button" class="icon-btn-sm" id="btnPopupOpenMain" title="Open full PinBox">
+          <span id="popupOpenIcon"></span>
+        </button>
+        <button type="button" class="icon-btn-sm" id="btnPopupClose" title="Dismiss">
+          <span id="popupCloseIcon"></span>
+        </button>
+      </div>
+    </header>
+
+    <form id="popupForm" class="popup-body">
+      <div class="popup-preview">
+        <div class="popup-thumb" id="popupThumb"></div>
+        <div class="popup-meta">
+          <div class="popup-url" id="popupDomainText"></div>
+          <div class="popup-url" id="popupUrlText" style="opacity: 0.75;"></div>
+        </div>
+      </div>
+
+      <input type="text" id="popupTitle" placeholder="Title..." autocomplete="off" />
+      <input type="text" id="popupReason" placeholder="Quick note / reason (optional)..." autocomplete="off" />
+
+      <div class="popup-footer">
+        <select id="popupGroup" title="Folder Group"></select>
+        <button type="submit" class="btn btn-primary btn-sm" id="btnPopupSave">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="/js/neutralino.js"></script>
+  <script src="/js/icons.js"></script>
+  <script src="/js/categorizer.js"></script>
+  <script src="/js/storage.js"></script>
+  <script src="/js/metadata.js"></script>
+  <script src="/js/popup.js"></script>
+</body>
+</html>
