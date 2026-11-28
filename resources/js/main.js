@@ -1402,7 +1402,7 @@ async function toggleFullScreenMode() {
   }
 }
 
-const QUICK_POPUP_SIZE = { width: 340, height: 138, margin: 12 };
+const QUICK_POPUP_SIZE = { width: 300, height: 104, margin: 12 };
 
 async function openQuickSavePopup(captureData) {
   const { width: popupW, height: popupH, margin } = QUICK_POPUP_SIZE;
@@ -1429,6 +1429,10 @@ async function openQuickSavePopup(captureData) {
     title,
     width: popupW,
     height: popupH,
+    minWidth: popupW,
+    minHeight: popupH,
+    maxWidth: popupW,
+    maxHeight: popupH,
     x,
     y,
     borderless: true,
@@ -1445,13 +1449,18 @@ async function openQuickSavePopup(captureData) {
     // Position precisely on the monitor work area (DPI aware), hide from the
     // taskbar and show it without stealing focus. The popup shows itself as
     // a failsafe if this does not happen in time.
-    window.WinShell.placePopup(title, popupW, popupH, posKey, margin).catch((err) => {
-      console.warn('Popup native placement failed:', err);
-    });
+    window.WinShell.placePopup(title, popupW, popupH, posKey, margin)
+      .catch((err) => console.warn('Popup native placement failed:', err))
+      .finally(() => Neutralino.storage.setData('popupPlaced', title).catch(() => {}));
   }
 }
 
 async function triggerClickableNotification(capSnapshot) {
+  if (window.WinShell?.isWindows && window.WinShell.ready) {
+    // Our compact popup is the notification — no Windows balloon toast.
+    await openQuickSavePopup(capSnapshot);
+    return;
+  }
   if (window.NL_OS !== 'Windows') {
     try {
       await Neutralino.os.showNotification(

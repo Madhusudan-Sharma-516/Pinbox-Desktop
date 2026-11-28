@@ -174,7 +174,7 @@ Neutralino.events.on('ready', async () => {
       categoryId: captureData.categoryId,
       subType: captureData.subType,
       title: document.getElementById('popupTitle').value.trim() || captureData.domain || captureData.url,
-      reason: document.getElementById('popupReason').value.trim(),
+      reason: '',
       description: captureData.description || '',
       groupId: groupSel.value || null,
       ...thumbData
@@ -195,11 +195,19 @@ Neutralino.events.on('ready', async () => {
 
   // Failsafe: the main window normally positions + shows this (hidden) popup
   // natively. If that did not happen, show it ourselves.
-  setTimeout(async () => {
-    try {
-      if (!(await Neutralino.window.isVisible())) await Neutralino.window.show();
-    } catch {}
-  }, 2500);
+  // Main window positions this hidden popup natively, then flags it; we show
+  // ourselves so WebView2 paints (showing from outside leaves it blank).
+  (async () => {
+    let myTitle = '';
+    try { myTitle = await Neutralino.window.getTitle(); } catch {}
+    for (let i = 0; i < 30; i++) {
+      try {
+        if ((await Neutralino.storage.getData('popupPlaced')) === myTitle) break;
+      } catch {}
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    try { await Neutralino.window.show(); } catch {}
+  })();
 
   startDismissTimer();
 });

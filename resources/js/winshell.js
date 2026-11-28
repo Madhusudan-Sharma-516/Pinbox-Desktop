@@ -154,7 +154,7 @@ public static class PinWin {
 
   // Waits for a (possibly hidden) window by title, then places it in a corner
   // of the monitor under the cursor, DPI-scaled, topmost, hidden from the
-  // taskbar / Alt+Tab, and shows it without activating it.
+  // taskbar / Alt+Tab. The popup shows itself (so WebView2 actually paints).
   public static string PlacePopup(string title, int lw, int lh, string corner, int margin, int waitMs) {
     Aware();
     IntPtr h = IntPtr.Zero;
@@ -186,7 +186,7 @@ public static class PinWin {
 
     int l, t, r, b; Insets(h, out l, out t, out r, out b);
     SetWindowPos(h, new IntPtr(-1), x - l, y - t, pw + l + r, ph + t + b,
-      SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+      SWP_NOACTIVATE | SWP_FRAMECHANGED);
     return "ok";
   }
 }
